@@ -652,10 +652,11 @@ mod tests {
         assert!(live.with(|i| i.root_for(stale_key.0, stale_key.1, None).is_some()));
 
         // Events for these are "lost" (never drained before the overflow).
-        std::fs::remove_file(&stale).unwrap();
+        // Create before deleting: ext4 would give `fresh` the freed inode number.
         let fresh = root.join("fresh.kdbx");
         std::fs::write(&fresh, "y").unwrap();
         let fresh_key = ino_of(&fresh);
+        std::fs::remove_file(&stale).unwrap();
 
         let wd = *w.dirs.keys().next().unwrap();
         w.process(&[InotifyEvent {
