@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-command local dev run of fsnitch: builds, sets up a throwaway repo-local
+# One-command local dev run of Neophobe Guard: builds, sets up a throwaway repo-local
 # environment under ./dev/, starts the daemon (via sudo) and the agent (as you),
 # and streams their logs. Ctrl-C tears both down. No /etc, no systemd, no install.
 #
@@ -15,9 +15,9 @@ echo "==> building"
 cargo build --workspace
 
 DEV="$REPO/dev"
-SOCK="$DEV/fsnitchd.sock"
-AGENT_BIN="$REPO/target/debug/fsnitch-agent"
-DAEMON_BIN="$REPO/target/debug/fsnitchd"
+SOCK="$DEV/np-guardd.sock"
+AGENT_BIN="$REPO/target/debug/np-guard-agent"
+DAEMON_BIN="$REPO/target/debug/np-guardd"
 
 mkdir -p "$DEV/etc" "$DEV/protected"
 [ -f "$DEV/protected/secret.txt" ] || echo "top secret" > "$DEV/protected/secret.txt"
@@ -70,12 +70,12 @@ AGENT_PID=$!
 
 cat <<EOF
 
-fsnitch dev environment is up.
+Neophobe Guard dev environment is up.
   Protected dir : $DEV/protected
   Trigger a prompt (another terminal):  cat $DEV/protected/secret.txt
   Reset remembered verdicts:            rm $DEV/etc/remembered.toml
-  Manage (root):                        sudo ./target/debug/fsnitch --socket $SOCK protect <path> | show <path> | pause <path> 15m | resume | forget <path> | unprotect <path>
-  Tray + manager window:                FSNITCH_GUI_ICON_DIR=$REPO/packaging/icons ./target/debug/fsnitch-gui --socket $SOCK --cli $REPO/target/debug/fsnitch
+  Manage (root):                        sudo ./target/debug/np-guard --socket $SOCK protect <path> | show <path> | pause <path> 15m | resume | forget <path> | unprotect <path>
+  Tray + manager window:                NP_GUARD_GUI_ICON_DIR=$REPO/packaging/icons ./target/debug/np-guard-gui --socket $SOCK --cli $REPO/target/debug/np-guard
   Stop everything:                      Ctrl-C here
 
 Daemon + agent logs follow:

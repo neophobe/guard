@@ -5,7 +5,7 @@ Status: approved (brainstorm), pending implementation
 
 ## Problem
 
-fsnitch identifies a protected file by its **path**. The whole-filesystem
+np-guard identifies a protected file by its **path**. The whole-filesystem
 fanotify mark (`FAN_MARK_FILESYSTEM`, `FAN_OPEN_PERM`) delivers an
 `open()` permission event for every open on the filesystem, but the verdict is
 taken in `CompiledPaths::policy_for()` by longest-prefix **path** match against
@@ -54,7 +54,7 @@ used *only* to keep the index fresh.
 
 ### 1. Config: `max_tracked_inodes`
 
-`fsnitch_core::config::General` gains:
+`np_guard_core::config::General` gains:
 
 ```rust
 #[serde(default = "default_max_tracked_inodes")]
@@ -64,7 +64,7 @@ pub max_tracked_inodes: usize,   // default: 1_000_000  (~24 MB at ~24 B/entry)
 A single global cap. Its purpose is a safety net against a pathologically large
 root, not routine tuning.
 
-### 2. `InodeIndex` (fsnitch-core, new module `inode_index.rs`)
+### 2. `InodeIndex` (np-guard-core, new module `inode_index.rs`)
 
 A compact, immutable-after-build lookup rebuilt on every snapshot:
 
@@ -178,7 +178,7 @@ tracking (that route needs libc and was rejected with the fanotify-FID variant).
 ### 7. Status surfacing
 
 The set of degraded roots (cap exceeded → move protection off) is exposed via the
-control plane so `fsnitch status` can show it. A silent degradation is not
+control plane so `np-guard status` can show it. A silent degradation is not
 acceptable; it appears both as a startup/reload `WARN` and in status.
 
 ## Config surface
@@ -220,16 +220,16 @@ with the added `fstat`, and the end-to-end move-then-open scenario.
 
 ## Touched files
 
-- `fsnitch-core/src/config.rs` — `max_tracked_inodes`.
-- `fsnitch-core/src/inode_index.rs` — new.
-- `fsnitch-core/src/rules.rs` — `policy_for_inode`.
-- `fsnitch-core/src/lib.rs` — module export.
-- `fsnitchd/src/backend.rs` — `AccessEvent { dev, ino }`.
-- `fsnitchd/src/fanotify.rs` — `fstat` in `next_events`.
-- `fsnitchd/src/inode_watch.rs` — new (inotify thread).
-- `fsnitchd/src/state.rs` — build/expose index in `Snapshot`; live index handle.
-- `fsnitchd/src/engine.rs` — inode fallback in `decide_event`.
-- `fsnitchd/src/main.rs` — pass `dev`/`ino`; spawn watcher.
-- `fsnitchd/src/control.rs` — degraded-roots in status.
+- `np-guard-core/src/config.rs` — `max_tracked_inodes`.
+- `np-guard-core/src/inode_index.rs` — new.
+- `np-guard-core/src/rules.rs` — `policy_for_inode`.
+- `np-guard-core/src/lib.rs` — module export.
+- `np-guardd/src/backend.rs` — `AccessEvent { dev, ino }`.
+- `np-guardd/src/fanotify.rs` — `fstat` in `next_events`.
+- `np-guardd/src/inode_watch.rs` — new (inotify thread).
+- `np-guardd/src/state.rs` — build/expose index in `Snapshot`; live index handle.
+- `np-guardd/src/engine.rs` — inode fallback in `decide_event`.
+- `np-guardd/src/main.rs` — pass `dev`/`ino`; spawn watcher.
+- `np-guardd/src/control.rs` — degraded-roots in status.
 - `SECURITY.md`, `CONFIGURATION.md`, `CHANGELOG.md` (this repo keeps its
   changelog at the repo root — it is not a HumHub module).

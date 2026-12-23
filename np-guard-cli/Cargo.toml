@@ -1,0 +1,16 @@
+[package]
+name = "np-guard-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "np-guard"
+path = "src/main.rs"
+
+[dependencies]
+np-guard-core = { path = "../np-guard-core" }
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+serde_json = "1"
+nix = { version = "0.30", features = ["user"] }

@@ -1,11 +1,11 @@
-# Installing fsnitch
+# Installing Neophobe Guard
 
 Two supported ways to install: build from this checkout (recommended for now),
 or grab a prebuilt **binary package** from the GitHub Releases page. There's no
 AUR package published yet.
 
 Whichever you pick, you end up with the same binaries, systemd units, and
-`/etc/fsnitch/config.toml`. See [USAGE.md](USAGE.md) for what to do next and
+`/etc/np-guard/config.toml`. See [USAGE.md](USAGE.md) for what to do next and
 [CONFIGURATION.md](CONFIGURATION.md) for the config reference.
 
 ## Quick local install (from source)
@@ -19,7 +19,7 @@ desktop build (session check + graphical agent):
 ```
 
 It builds release binaries, installs them to `/usr/bin`, drops the systemd
-units and a default `/etc/fsnitch/config.toml` (an existing one is left
+units and a default `/etc/np-guard/config.toml` (an existing one is left
 untouched), and enables the daemon. It uses `sudo` for the root-owned parts and
 prints the remaining steps (enable the user agent, protect a path).
 
@@ -37,33 +37,33 @@ If you'd rather run the steps yourself.
 **Hardened desktop:**
 
 ```sh
-cargo build --release -p fsnitchd --features session-hardening
-cargo build --release -p fsnitch-cli -p fsnitch-agent -p fsnitch-gui
+cargo build --release -p np-guardd --features session-hardening
+cargo build --release -p np-guard-cli -p np-guard-agent -p np-guard-gui
 
-sudo install -Dm755 target/release/fsnitchd       /usr/bin/fsnitchd
-sudo install -Dm755 target/release/fsnitch        /usr/bin/fsnitch
-sudo install -Dm755 target/release/fsnitch-agent  /usr/bin/fsnitch-agent
-sudo install -Dm755 target/release/fsnitch-gui    /usr/bin/fsnitch-gui
-sudo install -Dm644 packaging/fsnitchd.service      /usr/lib/systemd/system/fsnitchd.service
-sudo install -Dm644 packaging/fsnitch-agent.service /usr/lib/systemd/user/fsnitch-agent.service
-sudo install -Dm644 packaging/fsnitch-gui.service   /usr/lib/systemd/user/fsnitch-gui.service
-sudo install -Dm644 packaging/fsnitch-gui.desktop   /usr/share/applications/fsnitch-gui.desktop
-sudo install -Dm644 packaging/icons/fsnitch.svg     /usr/share/icons/hicolor/scalable/apps/fsnitch.svg
-for icon in packaging/icons/fsnitch-*.svg; do
+sudo install -Dm755 target/release/np-guardd       /usr/bin/np-guardd
+sudo install -Dm755 target/release/np-guard        /usr/bin/np-guard
+sudo install -Dm755 target/release/np-guard-agent  /usr/bin/np-guard-agent
+sudo install -Dm755 target/release/np-guard-gui    /usr/bin/np-guard-gui
+sudo install -Dm644 packaging/np-guardd.service      /usr/lib/systemd/system/np-guardd.service
+sudo install -Dm644 packaging/np-guard-agent.service /usr/lib/systemd/user/np-guard-agent.service
+sudo install -Dm644 packaging/np-guard-gui.service   /usr/lib/systemd/user/np-guard-gui.service
+sudo install -Dm644 packaging/np-guard-gui.desktop   /usr/share/applications/np-guard-gui.desktop
+sudo install -Dm644 packaging/icons/np-guard.svg     /usr/share/icons/hicolor/scalable/apps/np-guard.svg
+for icon in packaging/icons/np-guard-*.svg; do
     sudo install -Dm644 "$icon" "/usr/share/icons/hicolor/scalable/status/${icon##*/}"
 done
-sudo install -Dm644 packaging/config.toml           /etc/fsnitch/config.toml
+sudo install -Dm644 packaging/config.toml           /etc/np-guard/config.toml
 ```
 
 **Lightweight / headless** (servers, CI — no `libsystemd`, no GTK, no prompt
 agent):
 
 ```sh
-cargo build --release -p fsnitchd -p fsnitch-cli
-sudo install -Dm755 target/release/fsnitchd /usr/bin/fsnitchd
-sudo install -Dm755 target/release/fsnitch  /usr/bin/fsnitch
-sudo install -Dm644 packaging/fsnitchd.service /usr/lib/systemd/system/fsnitchd.service
-sudo install -Dm644 packaging/config.toml      /etc/fsnitch/config.toml
+cargo build --release -p np-guardd -p np-guard-cli
+sudo install -Dm755 target/release/np-guardd /usr/bin/np-guardd
+sudo install -Dm755 target/release/np-guard  /usr/bin/np-guard
+sudo install -Dm644 packaging/np-guardd.service /usr/lib/systemd/system/np-guardd.service
+sudo install -Dm644 packaging/config.toml      /etc/np-guard/config.toml
 ```
 
 With no agent, `mode = "ask"` has nobody to prompt and falls back to
@@ -74,12 +74,12 @@ feature; leaving it `true` just logs a startup warning).
 ## Binary package
 
 Prebuilt binaries are attached to each [GitHub
-Release](https://github.com/balemy/fsnitch/releases). Download the archive,
+Release](https://github.com/neophobe/guard/releases). Download the archive,
 unpack it, and run the bundled installer:
 
 ```sh
-tar xf fsnitch-0.5.0-x86_64-linux.tar.zst
-cd fsnitch-0.5.0-x86_64-linux
+tar xf np-guard-0.6.0-x86_64-linux.tar.zst
+cd np-guard-0.6.0-x86_64-linux
 sudo ./install.sh
 ```
 
@@ -90,13 +90,13 @@ It installs the binaries, units, and default config, then enables the daemon
 
 ```sh
 sudo systemctl daemon-reload
-sudo systemctl enable --now fsnitchd
+sudo systemctl enable --now np-guardd
 
 # graphical session, no sudo: prompt agent + tray
-systemctl --user enable --now fsnitch-agent fsnitch-gui
+systemctl --user enable --now np-guard-agent np-guard-gui
 
-sudo fsnitch protect /home/YOU/vaults --program /usr/bin/keepassxc
-sudo fsnitch preset apply browsers        # curated packs; `fsnitch preset list`
+sudo np-guard protect /home/YOU/vaults --program /usr/bin/keepassxc
+sudo np-guard preset apply browsers        # curated packs; `np-guard preset list`
 sudo sysctl kernel.yama.ptrace_scope=1    # recommended companion hardening
 ```
 
@@ -107,11 +107,11 @@ back to `on_no_agent` (blocked, no prompt). Start it from the compositor
 config instead, e.g. for Sway:
 
 ```
-exec systemctl --user start fsnitch-agent
-exec systemctl --user start fsnitch-gui
+exec systemctl --user start np-guard-agent
+exec systemctl --user start np-guard-gui
 ```
 
-Check with `systemctl --user status fsnitch-agent fsnitch-gui`. Changes made in
+Check with `systemctl --user status np-guard-agent np-guard-gui`. Changes made in
 the tray's manager window go through `pkexec`, which needs a polkit
 authentication agent in your session. GNOME and KDE bring one; on Sway install
 e.g. `polkit-gnome` (`sudo pacman -S polkit-gnome`) and add `exec
@@ -120,5 +120,5 @@ e.g. `polkit-gnome` (`sudo pacman -S polkit-gnome`) and add `exec
 ## AUR (later)
 
 PKGBUILDs live under `packaging/aur/` but are **not published** to the AUR yet.
-To build a local Arch package from them: `cd packaging/aur/fsnitch-git &&
+To build a local Arch package from them: `cd packaging/aur/np-guard-git &&
 makepkg -si`. This may be published later.

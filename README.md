@@ -1,10 +1,10 @@
-# fsnitch
+# Neophobe Guard
 
 Interactive file-access guard for the Linux desktop.
 
 ## What it does
 
-fsnitch watches the files you care about most and lets only the programs you
+Neophobe Guard watches the files you care about most and lets only the programs you
 trust open them:
 
 - **You choose what to protect** — password vaults, browser profiles, crypto
@@ -21,11 +21,11 @@ trust open them:
 
 ## What it is not
 
-fsnitch is policy enforcement, **not a sandbox and not a malware scanner**. It
+Neophobe Guard is policy enforcement, **not a sandbox and not a malware scanner**. It
 does not defend against root-level malware, an allowlisted program being abused
 as a proxy (a browser, an interpreter, a shell), or code injected into a trusted
 process. See [SECURITY.md](SECURITY.md) for the full threat model and its honest
-limits — read it before you rely on fsnitch.
+limits — read it before you rely on Neophobe Guard.
 
 ## Status
 
@@ -38,7 +38,7 @@ surface, with a plain-window fallback elsewhere). It should work on other
 distros and compositors, but that's where it's proven.
 
 On Sway, start the prompt agent and the tray from your Sway config
-(`exec systemctl --user start fsnitch-agent fsnitch-gui`), since Sway doesn't activate
+(`exec systemctl --user start np-guard-agent np-guard-gui`), since Sway doesn't activate
 `graphical-session.target` on its own. Without a running agent, accesses that
 should prompt are blocked silently. See [INSTALLATION.md](INSTALLATION.md).
 

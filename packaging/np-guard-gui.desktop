@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Neophobe Guard
+GenericName=File Access Guard
+Comment=See whether file protection is active and manage protected paths
+Exec=np-guard-gui
+Icon=np-guard
+Terminal=false
+Categories=System;Security;
+Keywords=security;files;protection;guard;
+StartupNotify=true

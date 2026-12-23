@@ -1,7 +1,7 @@
 # Configuration reference
 
-fsnitch reads its configuration from a directory, `/etc/fsnitch` by default
-(override with `fsnitchd --config <dir>`). Everything is TOML.
+Neophobe Guard reads its configuration from a directory, `/etc/np-guard` by default
+(override with `np-guardd --config <dir>`). Everything is TOML.
 
 ## Directory layout
 
@@ -9,13 +9,13 @@ fsnitch reads its configuration from a directory, `/etc/fsnitch` by default
 |---|---|---|
 | `config.toml` | you | `[general]` settings and hand-written `[[path]]` policies |
 | `paths.d/*.toml` | you | drop-in `[[path]]` policies, loaded in lexicographic filename order |
-| `paths.d/managed.toml` | the daemon | paths created via `fsnitch protect` |
+| `paths.d/managed.toml` | the daemon | paths created via `np-guard protect` |
 | `remembered.toml` | the daemon | "always" verdicts from prompts |
 
 `config.toml` and `paths.d/` are both optional; an empty directory is a valid
 (do-nothing) configuration. Do not hand-edit the daemon-written files —
 `managed.toml` is owned by the `protect`/`unprotect` CLI and `remembered.toml`
-by the prompt flow; use the CLI (`fsnitch protect`, `fsnitch forget`, …) to
+by the prompt flow; use the CLI (`np-guard protect`, `np-guard forget`, …) to
 change them.
 
 All `[[path]]` blocks from every file are merged into one policy set. A given
@@ -30,8 +30,8 @@ All keys are optional; defaults shown.
 timeout               = 30                              # seconds to wait for an agent answer
 on_no_answer          = "deny"                          # deny | allow — prompt shown, nobody answered in time
 on_no_agent           = "deny"                          # deny | allow — no agent for the uid nor the path owner
-log_file              = "/var/log/fsnitch/events.jsonl" # JSON-lines event log
-agent                 = "/usr/bin/fsnitch-agent"        # binary a peer must run to register as the prompt agent
+log_file              = "/var/log/np-guard/events.jsonl" # JSON-lines event log
+agent                 = "/usr/bin/np-guard-agent"        # binary a peer must run to register as the prompt agent
 max_pending           = 128                             # cap on concurrently parked prompts
 require_agent_session = true                            # require the agent in the uid's active graphical session
 max_tracked_inodes    = 1000000                         # cap on the inode index used for move protection
@@ -61,7 +61,7 @@ max_tracked_inodes    = 1000000                         # cap on the inode index
   under each protected root so a file renamed out of its root is still gated).
   A root whose file count would exceed this cap keeps its **path** protection
   but loses **move** protection; the daemon logs a warning at load/reload and
-  `fsnitch status` lists the degraded roots. Raise it to re-cover a large root
+  `np-guard status` lists the degraded roots. Raise it to re-cover a large root
   (roughly 24 bytes of memory per tracked inode).
 
 ## `[[path]]` — a protected path and its policy
@@ -133,10 +133,10 @@ error and `reload`.
 
 ## Applying changes
 
-- Editing files then `sudo fsnitch reload` re-reads all policies. Reload does
+- Editing files then `sudo np-guard reload` re-reads all policies. Reload does
   **not** re-mark filesystems, so protecting a path on a filesystem that had no
   protected paths before needs a daemon **restart**.
-- `sudo fsnitch protect <path> …` writes to `paths.d/managed.toml` and takes
+- `sudo np-guard protect <path> …` writes to `paths.d/managed.toml` and takes
   effect immediately, including marking a new filesystem at runtime — so the
   restart caveat above does not apply to the `protect` CLI.
 

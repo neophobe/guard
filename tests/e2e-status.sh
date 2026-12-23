@@ -14,7 +14,7 @@ export PATH="$HOME/.cargo/bin:$PATH"
 
 if command -v cargo >/dev/null 2>&1; then
     cargo build --workspace
-elif [[ -x ./target/debug/fsnitchd ]]; then
+elif [[ -x ./target/debug/np-guardd ]]; then
     echo "note: cargo not found on PATH under sudo; using existing ./target/debug build"
 else
     echo "FAIL: cargo not found and no existing build at ./target/debug."
@@ -24,9 +24,9 @@ fi
 
 WORK=$(mktemp -d)
 chmod 755 "$WORK"
-SOCK="$WORK/fsnitchd.sock"
+SOCK="$WORK/np-guardd.sock"
 STATUS="$WORK/status.sock"
-CLI=(./target/debug/fsnitch --socket "$SOCK")
+CLI=(./target/debug/np-guard --socket "$SOCK")
 DAEMON_PID=""
 trap 'kill "$DAEMON_PID" 2>/dev/null || true; rm -rf "$WORK"' EXIT
 
@@ -37,7 +37,7 @@ cat > "$WORK/etc/config.toml" <<EOF
 log_file = "$WORK/events.jsonl"
 EOF
 
-./target/debug/fsnitchd --config "$WORK/etc" --socket "$SOCK" &
+./target/debug/np-guardd --config "$WORK/etc" --socket "$SOCK" &
 DAEMON_PID=$!
 for _ in $(seq 1 50); do [ -S "$STATUS" ] && break; sleep 0.1; done
 [ -S "$STATUS" ] || { echo "FAIL: daemon did not create $STATUS"; exit 1; }

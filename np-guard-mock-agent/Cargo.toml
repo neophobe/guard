@@ -1,0 +1,13 @@
+[package]
+name = "np-guard-mock-agent"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "np-guard-mock-agent"
+path = "src/main.rs"
+
+[dependencies]
+np-guard-core = { path = "../np-guard-core" }
+anyhow = "1"

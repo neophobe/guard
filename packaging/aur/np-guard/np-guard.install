@@ -1,0 +1,18 @@
+post_install() {
+    cat <<'MSG'
+==> Neophobe Guard installed.  Activate it with:
+      sudo systemctl enable --now np-guardd           # guard daemon (root)
+      systemctl --user enable --now np-guard-agent    # prompt agent (graphical session)
+
+    Then protect paths:
+      sudo np-guard protect <path> [--program /usr/bin/app]
+      sudo np-guard preset apply browsers             # see: np-guard preset list
+
+    Recommended companion hardening:
+      sysctl kernel.yama.ptrace_scope=1
+MSG
+}
+
+post_upgrade() {
+    :
+}

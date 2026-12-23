@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end check for the path CLI. MUST run as root.
-# The daemon starts with ZERO protected paths; `fsnitch protect` must take
-# effect immediately (dynamic fanotify mark, no restart), `fsnitch show` must
+# The daemon starts with ZERO protected paths; `np-guard protect` must take
+# effect immediately (dynamic fanotify mark, no restart), `np-guard show` must
 # report the path as cli-managed, the most-specific path must win when paths
 # nest, `protect` is additive (re-protecting merges instead of failing), and
 # `unprotect` must lift enforcement (whole path, or just one `--program`), and
@@ -15,7 +15,7 @@ export PATH="$HOME/.cargo/bin:$PATH"
 
 if command -v cargo >/dev/null 2>&1; then
     cargo build --workspace
-elif [[ -x ./target/debug/fsnitchd ]]; then
+elif [[ -x ./target/debug/np-guardd ]]; then
     echo "note: cargo not found on PATH under sudo; using existing ./target/debug build"
 else
     echo "FAIL: cargo not found and no existing build at ./target/debug."
@@ -24,8 +24,8 @@ else
 fi
 
 WORK=$(mktemp -d)
-SOCK="$WORK/fsnitchd.sock"
-CLI=(./target/debug/fsnitch --socket "$SOCK")
+SOCK="$WORK/np-guardd.sock"
+CLI=(./target/debug/np-guard --socket "$SOCK")
 DAEMON_PID=""
 trap 'kill "$DAEMON_PID" 2>/dev/null || true; rm -rf "$WORK"' EXIT
 
@@ -40,7 +40,7 @@ cat > "$WORK/etc/config.toml" <<EOF
 log_file = "$WORK/events.jsonl"
 EOF
 
-./target/debug/fsnitchd --config "$WORK/etc" --socket "$SOCK" &
+./target/debug/np-guardd --config "$WORK/etc" --socket "$SOCK" &
 DAEMON_PID=$!
 for _ in $(seq 1 50); do [ -S "$SOCK" ] && break; sleep 0.1; done
 [ -S "$SOCK" ] || { echo "FAIL: daemon did not come up"; exit 1; }

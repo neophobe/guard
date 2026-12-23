@@ -2,7 +2,7 @@
 
 ## The core idea
 
-fsnitch uses **fanotify permission events** (`FAN_OPEN_PERM`). It's the one
+Neophobe Guard uses **fanotify permission events** (`FAN_OPEN_PERM`). It's the one
 Linux mechanism where the kernel *pauses* a file open while userspace decides
 whether to allow it — which is exactly what an interactive prompt needs. A BPF
 LSM hook can't sleep waiting for a human, so it's only interesting later as a
@@ -17,12 +17,12 @@ protected path go through the policy engine.
 
 | Crate | Runs as | Purpose |
 |---|---|---|
-| `fsnitch-core` | library | config model, policy matching, IPC protocol, verdict stores — pure, no I/O, fully unit-tested |
-| `fsnitchd` | root (systemd system service) | fanotify backend, policy engine, event log, control socket |
-| `fsnitch` (`fsnitch-cli`) | user / root CLI | protect/unprotect, status, presets, log, reload |
-| `fsnitch-agent` | user (systemd user service) | the graphical prompt + desktop notifications |
-| `fsnitch-gui` | user (systemd user service) | tray icon showing whether daemon + agent are up, and a management window |
-| `fsnitch-mock-agent` | test only | headless agent that scripts verdicts for the e2e tests |
+| `np-guard-core` | library | config model, policy matching, IPC protocol, verdict stores — pure, no I/O, fully unit-tested |
+| `np-guardd` | root (systemd system service) | fanotify backend, policy engine, event log, control socket |
+| `np-guard` (`np-guard-cli`) | user / root CLI | protect/unprotect, status, presets, log, reload |
+| `np-guard-agent` | user (systemd user service) | the graphical prompt + desktop notifications |
+| `np-guard-gui` | user (systemd user service) | tray icon showing whether daemon + agent are up, and a management window |
+| `np-guard-mock-agent` | test only | headless agent that scripts verdicts for the e2e tests |
 
 The enforcement mechanism sits behind an `EnforcementBackend` trait in the
 daemon (today: `FanotifyBackend`), which keeps the policy engine independent of
@@ -68,7 +68,7 @@ answers prompts that time out so a blocked open never hangs forever.
 
 ## The control socket and agent trust
 
-There's one Unix socket, `/run/fsnitch/fsnitchd.sock`, world-connectable
+There's one Unix socket, `/run/np-guard/np-guardd.sock`, world-connectable
 (mode 0666), speaking JSON lines. The daemon reads the kernel-supplied peer
 credentials (`SO_PEERCRED`) to assign a role: **uid 0** gets the control plane
 (policy management, status, reload, log); **any other uid** may only register as
@@ -81,7 +81,7 @@ daemon verifies the peer is running the configured `agent` binary. With
 an active graphical logind session. See [SECURITY.md](SECURITY.md) for what these
 checks do and don't prove.
 
-Next to it, `/run/fsnitch/status.sock` (also 0666) is a **read-only** socket for
+Next to it, `/run/np-guard/status.sock` (also 0666) is a **read-only** socket for
 unprivileged readers such as the tray. It answers `status` (including whether
 the *caller's* agent is connected), `list`, `verdicts` and `events` (the tail of
 the event log, filtered to the caller's uid unless the caller is root) and
@@ -89,7 +89,7 @@ refuses everything else.
 
 ## The GUI
 
-`fsnitch-gui` polls `status.sock` every few seconds. A StatusNotifierItem tray
+`np-guard-gui` polls `status.sock` every few seconds. A StatusNotifierItem tray
 icon (waybar, KDE, GNOME with the AppIndicator extension) shows green when the
 daemon is reachable and the user's agent is connected, yellow when protection is
 limited (no agent, a paused path, a root over the inode cap), and red when the
@@ -97,12 +97,12 @@ daemon is unreachable. Clicking it opens a libadwaita window listing every
 protected path with its mode, pause state and one merged program list (fixed
 entries, remembered and temporary verdicts), plus the user's recent events.
 The GUI never talks to the control plane directly: every change runs the CLI as
-`pkexec fsnitch …`, so it is authenticated by polkit and goes through the same
-code path as a manual `sudo fsnitch`.
+`pkexec np-guard …`, so it is authenticated by polkit and goes through the same
+code path as a manual `sudo np-guard`.
 
 ## The agent
 
-`fsnitch-agent` connects to the socket and registers. It stays idle until a
+`np-guard-agent` connects to the socket and registers. It stays idle until a
 prompt arrives, then renders it. On wlroots compositors (Sway, Hyprland, KWin)
 the prompt is a full-screen `wlr-layer-shell` overlay (GTK4) — dimmed backdrop,
 centered card, always on top; every output is dimmed on multi-monitor setups.

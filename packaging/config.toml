@@ -1,10 +1,10 @@
-# fsnitch daemon configuration.  See the README / `fsnitch help`.
+# Neophobe Guard daemon configuration.  See the README / `np-guard help`.
 #
 # Prefer the CLI over editing this file:
-#   sudo fsnitch protect <path> [--program /usr/bin/app]
-#   sudo fsnitch preset apply browsers      # curated packs; `fsnitch preset list`
+#   sudo np-guard protect <path> [--program /usr/bin/app]
+#   sudo np-guard preset apply browsers      # curated packs; `np-guard preset list`
 # Hand-written [[path]] blocks are also honored (and drop-ins in
-# /etc/fsnitch/paths.d/*.toml).
+# /etc/np-guard/paths.d/*.toml).
 
 [general]
 # Prompts are answered only while the agent's user has an ACTIVE GRAPHICAL
@@ -17,8 +17,8 @@ require_agent_session = true
 # timeout = 30                 # seconds to wait for an agent verdict
 # on_no_answer = "deny"        # verdict if the prompt times out
 # on_no_agent  = "deny"        # verdict if no agent is registered
-# log_file = "/var/log/fsnitch/events.jsonl"
-# agent    = "/usr/bin/fsnitch-agent"
+# log_file = "/var/log/np-guard/events.jsonl"
+# agent    = "/usr/bin/np-guard-agent"
 
 # Example (commented) — guard a vault, allow only keepassxc:
 # [[path]]

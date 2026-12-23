@@ -1,0 +1,19 @@
+[package]
+name = "np-guard-agent"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "np-guard-agent"
+path = "src/main.rs"
+
+[dependencies]
+np-guard-core = { path = "../np-guard-core" }
+anyhow = "1"
+notify-rust = "4"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+serde_json = "1"
+gtk4 = { version = "0.11", features = ["v4_12"] }
+gtk4-layer-shell = "0.8"

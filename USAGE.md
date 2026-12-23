@@ -1,7 +1,7 @@
-# Using fsnitch
+# Using Neophobe Guard
 
 The control plane is root-only, so the managing commands need `sudo`. The
-prompt agent runs as you, in your graphical session. (`fsnitch preset list` and
+prompt agent runs as you, in your graphical session. (`np-guard preset list` and
 `preset apply --dry-run` are the only commands that work unprivileged.)
 
 ## The basic workflow
@@ -9,7 +9,7 @@ prompt agent runs as you, in your graphical session. (`fsnitch preset list` and
 1. Protect a path in `ask` mode:
 
    ```sh
-   sudo fsnitch protect /home/you/vaults
+   sudo np-guard protect /home/you/vaults
    ```
 
 2. The next time any program opens something under it, a prompt pops up
@@ -23,12 +23,12 @@ prompt agent runs as you, in your graphical session. (`fsnitch preset list` and
 You can also allow a program up front instead of waiting for the prompt:
 
 ```sh
-sudo fsnitch protect /home/you/vaults --program /usr/bin/keepassxc
+sudo np-guard protect /home/you/vaults --program /usr/bin/keepassxc
 ```
 
 ## The tray and manager window
 
-`fsnitch-gui` puts a shield in your tray (waybar's `tray` module, KDE, or GNOME
+`np-guard-gui` puts a shield in your tray (waybar's `tray` module, KDE, or GNOME
 with the AppIndicator extension):
 
 - **green** — the daemon is running and your prompt agent is connected
@@ -36,7 +36,7 @@ with the AppIndicator extension):
   asking), a path is paused, or move protection is off for a huge root
 - **red** — the daemon is not reachable
 
-Click it (or start **fsnitch** from your app launcher) to open the manager. The
+Click it (or start **Neophobe Guard** from your app launcher) to open the manager. The
 sidebar lists your protected paths; each path's page shows its mode, lets you
 pause it, and lists every program with its access (allowed / denied) and where
 that comes from — a fixed rule, a remembered answer, or a timed one with its
@@ -63,25 +63,25 @@ Set it with `--mode` on `protect` (default `ask`).
 ## Commands
 
 ```sh
-sudo fsnitch protect <path> [--mode block|ask|watch] [--program P [--pin sha256|auto]]
-sudo fsnitch protect <path> --program P --for 15m   # temporary timed allow (ask paths)
-sudo fsnitch protect <path> --deny P                # deny one program (repeatable)
-sudo fsnitch unprotect <path>                       # remove the whole path
-sudo fsnitch unprotect <path> --program P           # remove just one program's allow/deny entry
+sudo np-guard protect <path> [--mode block|ask|watch] [--program P [--pin sha256|auto]]
+sudo np-guard protect <path> --program P --for 15m   # temporary timed allow (ask paths)
+sudo np-guard protect <path> --deny P                # deny one program (repeatable)
+sudo np-guard unprotect <path>                       # remove the whole path
+sudo np-guard unprotect <path> --program P           # remove just one program's allow/deny entry
 
-fsnitch                 # = status: one section per protected path
-fsnitch status
-fsnitch show <path>     # status for a single path
-fsnitch pause <path> [15m]   # everything passes for a while (memory-only)
-fsnitch resume [<path>]
-fsnitch forget <path> [--program P]   # drop remembered / temporary verdicts
+np-guard                 # = status: one section per protected path
+np-guard status
+np-guard show <path>     # status for a single path
+np-guard pause <path> [15m]   # everything passes for a while (memory-only)
+np-guard resume [<path>]
+np-guard forget <path> [--program P]   # drop remembered / temporary verdicts
 
-fsnitch preset list                      # curated packs of well-known locations
-sudo fsnitch preset apply browsers       # protect the ones that exist, in ask mode
-sudo fsnitch preset apply ssh --dry-run  # preview, change nothing
+np-guard preset list                      # curated packs of well-known locations
+sudo np-guard preset apply browsers       # protect the ones that exist, in ask mode
+sudo np-guard preset apply ssh --dry-run  # preview, change nothing
 
-fsnitch log [--follow]  # the event log
-sudo fsnitch reload     # re-read config files after editing them
+np-guard log [--follow]  # the event log
+sudo np-guard reload     # re-read config files after editing them
 ```
 
 `protect` is additive: re-running it on the same path merges in the new
@@ -98,7 +98,7 @@ Pin an allowed program to its content hash, so a swapped binary stops being
 trusted until you reload:
 
 ```sh
-sudo fsnitch protect /home/you/vaults --program /usr/bin/borg --pin auto
+sudo np-guard protect /home/you/vaults --program /usr/bin/borg --pin auto
 ```
 
 `--pin auto` hashes the binary now; pass a literal `sha256` to set it
@@ -107,8 +107,8 @@ explicitly.
 ## Config files
 
 Most of the time the CLI is enough. To edit by hand, the config lives in
-`/etc/fsnitch/` — a `config.toml` for `[general]` settings and `[[path]]`
-blocks, plus drop-ins under `paths.d/*.toml`. Run `sudo fsnitch reload` after
+`/etc/np-guard/` — a `config.toml` for `[general]` settings and `[[path]]`
+blocks, plus drop-ins under `paths.d/*.toml`. Run `sudo np-guard reload` after
 editing. The full reference is in [CONFIGURATION.md](CONFIGURATION.md).
 
 Reload caveat: `reload` re-reads policies but does not re-scan filesystems, so
@@ -117,7 +117,7 @@ The `protect` CLI marks new filesystems at runtime and is not affected.
 
 ## Memory shown by systemd
 
-After a reboot, `systemctl status fsnitchd` can report hundreds of MB of
+After a reboot, `systemctl status np-guardd` can report hundreds of MB of
 memory. That number is the cgroup total, which includes kernel caches: the
 daemon scans every file under your protected paths at startup (for move
 protection), and on a cold boot it is the first process to touch them, so the
@@ -127,7 +127,7 @@ pressure. The daemon's own footprint is what `VmRSS` reports (roughly
 300 bytes per tracked file):
 
 ```sh
-grep VmRSS /proc/$(pidof fsnitchd)/status
+grep VmRSS /proc/$(pidof np-guardd)/status
 ```
 
 Restarts later in the day show a small number for the same reason in reverse:

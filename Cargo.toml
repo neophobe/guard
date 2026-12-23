@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["fsnitch-core", "fsnitchd", "fsnitch-cli", "fsnitch-mock-agent", "fsnitch-agent", "fsnitch-gui"]
+members = ["np-guard-core", "np-guardd", "np-guard-cli", "np-guard-mock-agent", "np-guard-agent", "np-guard-gui"]
 
 [workspace.package]
 version = "0.6.0"

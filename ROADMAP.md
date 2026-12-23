@@ -1,4 +1,4 @@
-# fsnitch Roadmap
+# Neophobe Guard Roadmap
 
 High-level direction. See `CONFIGURATION.md` and `SECURITY.md` for how the
 current features work and what they do (and don't) protect against.

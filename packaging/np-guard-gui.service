@@ -1,0 +1,14 @@
+[Unit]
+Description=np-guard status tray and manager
+Documentation=https://github.com/neophobe/guard
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/np-guard-gui --background
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

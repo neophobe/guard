@@ -540,82 +540,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5baebc0774151f905a1a2cc41989300b1e6fbb29aff0ceffa1064fdd3088d582"
 
 [[package]]
-name = "fsnitch-agent"
-version = "0.6.0"
-dependencies = [
- "anyhow",
- "fsnitch-core",
- "gtk4",
- "gtk4-layer-shell",
- "notify-rust",
- "serde_json",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "fsnitch-cli"
-version = "0.6.0"
-dependencies = [
- "anyhow",
- "clap",
- "fsnitch-core",
- "nix",
- "serde_json",
-]
-
-[[package]]
-name = "fsnitch-core"
-version = "0.6.0"
-dependencies = [
- "chrono",
- "globset",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror",
- "toml 0.8.23",
-]
-
-[[package]]
-name = "fsnitch-gui"
-version = "0.6.0"
-dependencies = [
- "anyhow",
- "async-channel",
- "fsnitch-core",
- "gtk4",
- "ksni",
- "libadwaita",
- "tempfile",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "fsnitch-mock-agent"
-version = "0.6.0"
-dependencies = [
- "anyhow",
- "fsnitch-core",
-]
-
-[[package]]
-name = "fsnitchd"
-version = "0.6.0"
-dependencies = [
- "anyhow",
- "fsnitch-core",
- "libc",
- "nix",
- "serde_json",
- "sha2",
- "tempfile",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
 name = "futures-channel"
 version = "0.3.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1231,6 +1155,82 @@ dependencies = [
  "serde",
  "tauri-winrt-notification",
  "zbus",
+]
+
+[[package]]
+name = "np-guard-agent"
+version = "0.6.0"
+dependencies = [
+ "anyhow",
+ "gtk4",
+ "gtk4-layer-shell",
+ "notify-rust",
+ "np-guard-core",
+ "serde_json",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "np-guard-cli"
+version = "0.6.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "nix",
+ "np-guard-core",
+ "serde_json",
+]
+
+[[package]]
+name = "np-guard-core"
+version = "0.6.0"
+dependencies = [
+ "chrono",
+ "globset",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "toml 0.8.23",
+]
+
+[[package]]
+name = "np-guard-gui"
+version = "0.6.0"
+dependencies = [
+ "anyhow",
+ "async-channel",
+ "gtk4",
+ "ksni",
+ "libadwaita",
+ "np-guard-core",
+ "tempfile",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "np-guard-mock-agent"
+version = "0.6.0"
+dependencies = [
+ "anyhow",
+ "np-guard-core",
+]
+
+[[package]]
+name = "np-guardd"
+version = "0.6.0"
+dependencies = [
+ "anyhow",
+ "libc",
+ "nix",
+ "np-guard-core",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

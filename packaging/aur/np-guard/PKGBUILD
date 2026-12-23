@@ -1,0 +1,47 @@
+# Maintainer: Lucas Bartholemy <lucas@humhub.com>
+pkgname=np-guard
+pkgver=0.6.0
+pkgrel=1
+pkgdesc="Interactive file-access guard for the Linux desktop (OpenSnitch, for files)"
+arch=('x86_64' 'aarch64')
+url="https://github.com/neophobe/guard"
+license=('MIT')
+depends=('systemd' 'gtk4' 'gtk4-layer-shell' 'libadwaita' 'polkit')
+makedepends=('cargo')
+backup=('etc/np-guard/config.toml')
+install="$pkgname.install"
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')  # replace with the real checksum once the v0.6.0 tag exists
+
+prepare() {
+    cd "guard-$pkgver"  # named after the repository
+    export RUSTUP_TOOLCHAIN=stable
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+    cd "guard-$pkgver"  # named after the repository
+    export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
+    cargo build --frozen --release -p np-guardd --features session-hardening
+    cargo build --frozen --release -p np-guard-cli -p np-guard-agent -p np-guard-gui
+}
+
+package() {
+    cd "guard-$pkgver"  # named after the repository
+    install -Dm755 target/release/np-guardd      "$pkgdir/usr/bin/np-guardd"
+    install -Dm755 target/release/np-guard       "$pkgdir/usr/bin/np-guard"
+    install -Dm755 target/release/np-guard-agent "$pkgdir/usr/bin/np-guard-agent"
+    install -Dm755 target/release/np-guard-gui   "$pkgdir/usr/bin/np-guard-gui"
+    install -Dm644 packaging/np-guardd.service      "$pkgdir/usr/lib/systemd/system/np-guardd.service"
+    install -Dm644 packaging/np-guard-agent.service "$pkgdir/usr/lib/systemd/user/np-guard-agent.service"
+    install -Dm644 packaging/np-guard-gui.service   "$pkgdir/usr/lib/systemd/user/np-guard-gui.service"
+    install -Dm644 packaging/np-guard-gui.desktop   "$pkgdir/usr/share/applications/np-guard-gui.desktop"
+    install -Dm644 packaging/icons/np-guard.svg     "$pkgdir/usr/share/icons/hicolor/scalable/apps/np-guard.svg"
+    for icon in packaging/icons/np-guard-*.svg; do
+        install -Dm644 "$icon" "$pkgdir/usr/share/icons/hicolor/scalable/status/${icon##*/}"
+    done
+    install -Dm644 packaging/config.toml "$pkgdir/etc/np-guard/config.toml"
+    install -dm755 "$pkgdir/etc/np-guard/paths.d"
+    install -Dm644 LICENSE   "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

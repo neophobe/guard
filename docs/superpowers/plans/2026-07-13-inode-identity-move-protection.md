@@ -6,7 +6,7 @@
 
 **Architecture:** A userspace inode index maps `(dev, ino) → protected root`. Phase 1 builds it by a recursive scan at snapshot build (load + reload) and consults it as a fallback in `decide_event` after the existing path match misses. Phase 2 keeps it fresh between reloads with an inotify watcher thread. Enforcement stays entirely on the existing whole-filesystem fanotify mark; the index only adds *recognition*.
 
-**Tech Stack:** Rust, `nix` 0.30 (fanotify + inotify wrappers), `std::os::unix::fs::MetadataExt`, existing `fsnitch-core` / `fsnitchd` workspace crates.
+**Tech Stack:** Rust, `nix` 0.30 (fanotify + inotify wrappers), `std::os::unix::fs::MetadataExt`, existing `np-guard-core` / `np-guardd` workspace crates.
 
 > **Git note (user policy):** Do NOT run `git commit` unless the user explicitly asks. The "Commit" steps below mean: stage the listed files and prepare the message; hold the actual commit until the user requests it. Verification (build/test) still runs at each step.
 
@@ -18,25 +18,25 @@
 
 Phase 1 (scan-based, mergeable on its own):
 
-- `fsnitch-core/src/inode_index.rs` **(new)** — `InodeIndex` type + `scan_roots` scanner. Pure data + filesystem walk; no threading, no `tracing`.
-- `fsnitch-core/src/lib.rs` — export `inode_index`.
-- `fsnitch-core/src/rules.rs` — `CompiledPaths::policy_for_inode`.
-- `fsnitch-core/src/config.rs` — `General.max_tracked_inodes`.
-- `fsnitch-core/src/protocol.rs` — `Response::Status.degraded_roots`.
-- `fsnitchd/src/procinfo.rs` — `stat_fd` helper.
-- `fsnitchd/src/backend.rs` — `AccessEvent { dev, ino }`.
-- `fsnitchd/src/fanotify.rs` — fill `dev`/`ino` via `stat_fd` in `next_events`.
-- `fsnitchd/src/engine.rs` — inode fallback in `decide_event`.
-- `fsnitchd/src/state.rs` — build `inode_index` in `Snapshot`; propagate it in the clone-based constructors; log degraded roots.
-- `fsnitchd/src/main.rs` — pass `event.dev`/`event.ino` + snapshot index into `decide_event`.
-- `fsnitchd/src/control.rs` — return `degraded_roots` in `Status`.
-- `fsnitch-cli/src/output.rs` — render degraded roots in `status`.
+- `np-guard-core/src/inode_index.rs` **(new)** — `InodeIndex` type + `scan_roots` scanner. Pure data + filesystem walk; no threading, no `tracing`.
+- `np-guard-core/src/lib.rs` — export `inode_index`.
+- `np-guard-core/src/rules.rs` — `CompiledPaths::policy_for_inode`.
+- `np-guard-core/src/config.rs` — `General.max_tracked_inodes`.
+- `np-guard-core/src/protocol.rs` — `Response::Status.degraded_roots`.
+- `np-guardd/src/procinfo.rs` — `stat_fd` helper.
+- `np-guardd/src/backend.rs` — `AccessEvent { dev, ino }`.
+- `np-guardd/src/fanotify.rs` — fill `dev`/`ino` via `stat_fd` in `next_events`.
+- `np-guardd/src/engine.rs` — inode fallback in `decide_event`.
+- `np-guardd/src/state.rs` — build `inode_index` in `Snapshot`; propagate it in the clone-based constructors; log degraded roots.
+- `np-guardd/src/main.rs` — pass `event.dev`/`event.ino` + snapshot index into `decide_event`.
+- `np-guardd/src/control.rs` — return `degraded_roots` in `Status`.
+- `np-guard-cli/src/output.rs` — render degraded roots in `status`.
 - `SECURITY.md`, `CONFIGURATION.md`, `CHANGELOG.md` — docs.
 
 Phase 2 (inotify live freshness):
 
-- `fsnitchd/src/inode_watch.rs` **(new)** — `LiveInodeIndex` (shared, interior-mutable) + inotify watcher thread.
-- `fsnitchd/src/state.rs`, `fsnitchd/src/main.rs`, `fsnitchd/src/control.rs` — move the index from `Snapshot` to the shared `LiveInodeIndex`; reseed on reload.
+- `np-guardd/src/inode_watch.rs` **(new)** — `LiveInodeIndex` (shared, interior-mutable) + inotify watcher thread.
+- `np-guardd/src/state.rs`, `np-guardd/src/main.rs`, `np-guardd/src/control.rs` — move the index from `Snapshot` to the shared `LiveInodeIndex`; reseed on reload.
 
 ---
 
@@ -45,11 +45,11 @@ Phase 2 (inotify live freshness):
 ## Task 1: Config key `max_tracked_inodes`
 
 **Files:**
-- Modify: `fsnitch-core/src/config.rs`
+- Modify: `np-guard-core/src/config.rs`
 
 - [ ] **Step 1: Write the failing test**
 
-Add to the `tests` module in `fsnitch-core/src/config.rs`:
+Add to the `tests` module in `np-guard-core/src/config.rs`:
 
 ```rust
 #[test]
@@ -65,7 +65,7 @@ fn max_tracked_inodes_default_and_parse() {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cargo test -p fsnitch-core max_tracked_inodes_default_and_parse`
+Run: `cargo test -p np-guard-core max_tracked_inodes_default_and_parse`
 Expected: FAIL — `no field max_tracked_inodes on type General`.
 
 - [ ] **Step 3: Implement**
@@ -93,13 +93,13 @@ In `impl Default for General`, add the field:
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cargo test -p fsnitch-core max_tracked_inodes_default_and_parse`
-Expected: PASS. Also run `cargo test -p fsnitch-core config::` — existing config tests still pass.
+Run: `cargo test -p np-guard-core max_tracked_inodes_default_and_parse`
+Expected: PASS. Also run `cargo test -p np-guard-core config::` — existing config tests still pass.
 
 - [ ] **Step 5: Commit** (stage; hold per git note)
 
 ```bash
-git add fsnitch-core/src/config.rs
+git add np-guard-core/src/config.rs
 # message: "core: add general.max_tracked_inodes (inode-index cap)"
 ```
 
@@ -108,12 +108,12 @@ git add fsnitch-core/src/config.rs
 ## Task 2: `InodeIndex` type
 
 **Files:**
-- Create: `fsnitch-core/src/inode_index.rs`
-- Modify: `fsnitch-core/src/lib.rs`
+- Create: `np-guard-core/src/inode_index.rs`
+- Modify: `np-guard-core/src/lib.rs`
 
 - [ ] **Step 1: Write the failing tests**
 
-Create `fsnitch-core/src/inode_index.rs`:
+Create `np-guard-core/src/inode_index.rs`:
 
 ```rust
 //! Inode-identity index: `(st_dev, st_ino) -> protected root`. Consulted as a
@@ -271,8 +271,8 @@ mod tests {
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Add `pub mod inode_index;` to `fsnitch-core/src/lib.rs` (alphabetical, before `managed`).
-Run: `cargo test -p fsnitch-core inode_index::`
+Add `pub mod inode_index;` to `np-guard-core/src/lib.rs` (alphabetical, before `managed`).
+Run: `cargo test -p np-guard-core inode_index::`
 Expected: compiles once the module is declared; tests PASS immediately (the impl above is complete). If you write the tests before the impl, they FAIL to compile with "cannot find type InodeIndex".
 
 > Note: this task's impl and tests are in the same new file, so the fail→pass rhythm is: declare module → tests fail to compile → paste impl → pass.
@@ -281,13 +281,13 @@ Expected: compiles once the module is declared; tests PASS immediately (the impl
 
 - [ ] **Step 4: Verify**
 
-Run: `cargo test -p fsnitch-core inode_index::`
+Run: `cargo test -p np-guard-core inode_index::`
 Expected: PASS (5 tests).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add fsnitch-core/src/inode_index.rs fsnitch-core/src/lib.rs
+git add np-guard-core/src/inode_index.rs np-guard-core/src/lib.rs
 # message: "core: add InodeIndex (dev,ino)->root lookup with global cap"
 ```
 
@@ -296,7 +296,7 @@ git add fsnitch-core/src/inode_index.rs fsnitch-core/src/lib.rs
 ## Task 3: `scan_roots` scanner
 
 **Files:**
-- Modify: `fsnitch-core/src/inode_index.rs`
+- Modify: `np-guard-core/src/inode_index.rs`
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -434,18 +434,18 @@ Add tests inside the `tests` module:
 
 - [ ] **Step 2: Run tests to verify they fail, then pass**
 
-Run: `cargo test -p fsnitch-core inode_index::`
+Run: `cargo test -p np-guard-core inode_index::`
 Expected: with the impl above pasted, PASS (10 tests total).
 
 - [ ] **Step 3–4: (impl included above; verify)**
 
-Run: `cargo test -p fsnitch-core`
+Run: `cargo test -p np-guard-core`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add fsnitch-core/src/inode_index.rs
+git add np-guard-core/src/inode_index.rs
 # message: "core: scan_roots — recursive regular-file inode scanner"
 ```
 
@@ -454,7 +454,7 @@ git add fsnitch-core/src/inode_index.rs
 ## Task 4: `CompiledPaths::policy_for_inode`
 
 **Files:**
-- Modify: `fsnitch-core/src/rules.rs`
+- Modify: `np-guard-core/src/rules.rs`
 
 - [ ] **Step 1: Write the failing test**
 
@@ -478,7 +478,7 @@ Add to `rules.rs` tests:
 
 - [ ] **Step 2: Run to verify it fails**
 
-Run: `cargo test -p fsnitch-core policy_for_inode_maps_to_root_policy`
+Run: `cargo test -p np-guard-core policy_for_inode_maps_to_root_policy`
 Expected: FAIL — `no method policy_for_inode`.
 
 - [ ] **Step 3: Implement**
@@ -504,13 +504,13 @@ In `rules.rs`, add `use crate::inode_index::InodeIndex;` to the imports, and thi
 
 - [ ] **Step 4: Verify**
 
-Run: `cargo test -p fsnitch-core rules::`
+Run: `cargo test -p np-guard-core rules::`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add fsnitch-core/src/rules.rs
+git add np-guard-core/src/rules.rs
 # message: "core: CompiledPaths::policy_for_inode fallback"
 ```
 
@@ -519,9 +519,9 @@ git add fsnitch-core/src/rules.rs
 ## Task 5: `stat_fd` + `AccessEvent { dev, ino }`
 
 **Files:**
-- Modify: `fsnitchd/src/procinfo.rs`
-- Modify: `fsnitchd/src/backend.rs`
-- Modify: `fsnitchd/src/fanotify.rs`
+- Modify: `np-guardd/src/procinfo.rs`
+- Modify: `np-guardd/src/backend.rs`
+- Modify: `np-guardd/src/fanotify.rs`
 
 - [ ] **Step 1: Write the failing test**
 
@@ -541,7 +541,7 @@ Add to `procinfo.rs` tests:
 
 - [ ] **Step 2: Run to verify it fails**
 
-Run: `cargo test -p fsnitchd stat_fd_matches_metadata`
+Run: `cargo test -p np-guardd stat_fd_matches_metadata`
 Expected: FAIL — `cannot find function stat_fd`.
 
 - [ ] **Step 3: Implement**
@@ -588,14 +588,14 @@ and add `dev,` and `ino,` to the `AccessEvent { .. }` construction.
 
 - [ ] **Step 4: Verify**
 
-Run: `cargo test -p fsnitchd stat_fd_matches_metadata` then `cargo build -p fsnitchd`
+Run: `cargo test -p np-guardd stat_fd_matches_metadata` then `cargo build -p np-guardd`
 Expected: test PASS; build FAILS only where `AccessEvent` is constructed elsewhere (the mock/tests) — fix those in Task 6/7.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add fsnitchd/src/procinfo.rs fsnitchd/src/backend.rs fsnitchd/src/fanotify.rs
-# message: "fsnitchd: capture (dev,ino) of each gated open"
+git add np-guardd/src/procinfo.rs np-guardd/src/backend.rs np-guardd/src/fanotify.rs
+# message: "np-guardd: capture (dev,ino) of each gated open"
 ```
 
 ---
@@ -603,7 +603,7 @@ git add fsnitchd/src/procinfo.rs fsnitchd/src/backend.rs fsnitchd/src/fanotify.r
 ## Task 6: Inode fallback in `decide_event`
 
 **Files:**
-- Modify: `fsnitchd/src/engine.rs`
+- Modify: `np-guardd/src/engine.rs`
 
 - [ ] **Step 1: Write the failing test**
 
@@ -612,7 +612,7 @@ Add to `engine.rs` tests (the module already has `setup`, `SnoozeStore`, `PinHas
 ```rust
     #[test]
     fn inode_fallback_applies_root_policy_when_path_misses() {
-        use fsnitch_core::inode_index::InodeIndex;
+        use np_guard_core::inode_index::InodeIndex;
         let (cfg, rules) = setup("block"); // root "/vaults"
         let overlay = RememberedStore::default();
         let pins = PinHashes::default();
@@ -644,7 +644,7 @@ Add to `engine.rs` tests (the module already has `setup`, `SnoozeStore`, `PinHas
 
     #[test]
     fn untracked_inode_outside_root_is_allowed() {
-        use fsnitch_core::inode_index::InodeIndex;
+        use np_guard_core::inode_index::InodeIndex;
         let (cfg, rules) = setup("block");
         let overlay = RememberedStore::default();
         let pins = PinHashes::default();
@@ -673,7 +673,7 @@ Add to `engine.rs` tests (the module already has `setup`, `SnoozeStore`, `PinHas
 
 - [ ] **Step 2: Run to verify it fails (compile error)**
 
-Run: `cargo test -p fsnitchd inode_fallback_applies_root_policy_when_path_misses`
+Run: `cargo test -p np-guardd inode_fallback_applies_root_policy_when_path_misses`
 Expected: FAIL — `decide_event` takes fewer arguments.
 
 - [ ] **Step 3: Implement**
@@ -688,7 +688,7 @@ pub fn decide_event(
     overlay: &RememberedStore,
     snoozes: &SnoozeStore,
     pins: &PinHashes,
-    index: &fsnitch_core::inode_index::InodeIndex,
+    index: &np_guard_core::inode_index::InodeIndex,
     path: &Path,
     dev: u64,
     ino: u64,
@@ -715,8 +715,8 @@ Replace the opening `let Some(policy) = ...` guard with the fallback chain:
 Update EVERY existing call in the `engine.rs` test module: insert `&index_empty,` after `&pins,` and `<dev>, <ino>,` after the `Path::new(...)` arg. Add a helper at the top of the tests module:
 
 ```rust
-    fn empty_index() -> fsnitch_core::inode_index::InodeIndex {
-        fsnitch_core::inode_index::InodeIndex::new(usize::MAX)
+    fn empty_index() -> np_guard_core::inode_index::InodeIndex {
+        np_guard_core::inode_index::InodeIndex::new(usize::MAX)
     }
 ```
 
@@ -724,14 +724,14 @@ and in each existing test call pass `&empty_index(), <path>, 0, 0, ...`. (There 
 
 - [ ] **Step 4: Verify**
 
-Run: `cargo test -p fsnitchd engine::`
+Run: `cargo test -p np-guardd engine::`
 Expected: PASS (existing + 2 new).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add fsnitchd/src/engine.rs
-# message: "fsnitchd: decide_event falls back to inode identity on path miss"
+git add np-guardd/src/engine.rs
+# message: "np-guardd: decide_event falls back to inode identity on path miss"
 ```
 
 ---
@@ -739,8 +739,8 @@ git add fsnitchd/src/engine.rs
 ## Task 7: Wire the index into `Snapshot` + `main.rs`
 
 **Files:**
-- Modify: `fsnitchd/src/state.rs`
-- Modify: `fsnitchd/src/main.rs`
+- Modify: `np-guardd/src/state.rs`
+- Modify: `np-guardd/src/main.rs`
 
 - [ ] **Step 1: Write the failing test**
 
@@ -775,14 +775,14 @@ Add to `state.rs` tests:
 
 - [ ] **Step 2: Run to verify it fails**
 
-Run: `cargo test -p fsnitchd snapshot_indexes_existing_files_under_roots`
+Run: `cargo test -p np-guardd snapshot_indexes_existing_files_under_roots`
 Expected: FAIL — `no field inode_index on Snapshot`.
 
 - [ ] **Step 3: Implement**
 
 In `state.rs`:
 
-Add the import: `use fsnitch_core::inode_index::{self, InodeIndex};`
+Add the import: `use np_guard_core::inode_index::{self, InodeIndex};`
 
 Add the field to `struct Snapshot`:
 
@@ -837,14 +837,14 @@ and update the call to insert `index,` after `&snapshot.pin_hashes,` and `event.
 
 - [ ] **Step 4: Verify**
 
-Run: `cargo test -p fsnitchd` then `cargo build --workspace`
+Run: `cargo test -p np-guardd` then `cargo build --workspace`
 Expected: PASS; workspace builds.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add fsnitchd/src/state.rs fsnitchd/src/main.rs
-# message: "fsnitchd: build inode index in snapshot and consult it in the loop"
+git add np-guardd/src/state.rs np-guardd/src/main.rs
+# message: "np-guardd: build inode index in snapshot and consult it in the loop"
 ```
 
 ---
@@ -852,9 +852,9 @@ git add fsnitchd/src/state.rs fsnitchd/src/main.rs
 ## Task 8: Surface degraded roots in `status`
 
 **Files:**
-- Modify: `fsnitch-core/src/protocol.rs`
-- Modify: `fsnitchd/src/control.rs`
-- Modify: `fsnitch-cli/src/output.rs`
+- Modify: `np-guard-core/src/protocol.rs`
+- Modify: `np-guardd/src/control.rs`
+- Modify: `np-guard-cli/src/output.rs`
 
 - [ ] **Step 1: Write the failing test**
 
@@ -862,7 +862,7 @@ In `protocol.rs`, update the existing `Response::Status { .. }` literal in its r
 
 - [ ] **Step 2: Run to verify it fails**
 
-Run: `cargo test -p fsnitch-core protocol::`
+Run: `cargo test -p np-guard-core protocol::`
 Expected: FAIL — missing field `degraded_roots`.
 
 - [ ] **Step 3: Implement**
@@ -889,7 +889,7 @@ In `control.rs`, in the `Request::Status` arm, add:
 
 (Confirm `PathBuf` is imported in `control.rs`; it is used already via `std::path::Path` — add `use std::path::PathBuf;` if needed.)
 
-In `fsnitch-cli/src/output.rs`, in the function that renders `Response::Status`, after the existing fields, if `!degraded_roots.is_empty()` print a highlighted warning line, e.g.:
+In `np-guard-cli/src/output.rs`, in the function that renders `Response::Status`, after the existing fields, if `!degraded_roots.is_empty()` print a highlighted warning line, e.g.:
 
 ```rust
     if !degraded_roots.is_empty() {
@@ -914,7 +914,7 @@ Expected: PASS; builds.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add fsnitch-core/src/protocol.rs fsnitchd/src/control.rs fsnitch-cli/src/output.rs
+git add np-guard-core/src/protocol.rs np-guardd/src/control.rs np-guard-cli/src/output.rs
 # message: "status: report roots degraded by the inode cap"
 ```
 
@@ -929,7 +929,7 @@ git add fsnitch-core/src/protocol.rs fsnitchd/src/control.rs fsnitch-cli/src/out
 
 ```
 - **Delete and cross-filesystem move.** fanotify cannot block these as
-  permission events, so fsnitch gates opens (read/write), not unlink/rename.
+  permission events, so np-guard gates opens (read/write), not unlink/rename.
   A *same-filesystem* rename out of a protected path is now covered: the open
   verdict falls back to the file's inode identity `(dev, ino)`, so moving a
   secret elsewhere on the same filesystem and reading it there is still gated.
@@ -939,7 +939,7 @@ git add fsnitch-core/src/protocol.rs fsnitchd/src/control.rs fsnitch-cli/src/out
   `max_tracked_inodes` (see status — it falls back to path-only).
 ```
 
-- [ ] **Step 2: CONFIGURATION.md** — document `max_tracked_inodes` under `[general]`: default `1000000`, purpose (cap the inode index; a root that exceeds it keeps path protection but loses move protection and is reported in `fsnitch status`).
+- [ ] **Step 2: CONFIGURATION.md** — document `max_tracked_inodes` under `[general]`: default `1000000`, purpose (cap the inode index; a root that exceeds it keeps path protection but loses move protection and is reported in `np-guard status`).
 
 - [ ] **Step 3: CHANGELOG.md** — add an entry (match the file's existing format) describing: "Same-filesystem move protection via inode identity; `general.max_tracked_inodes`; degraded roots shown in status."
 
@@ -963,19 +963,19 @@ Goal: keep the index fresh for files **created under a root after** load/reload,
 ## Task 10: `LiveInodeIndex` shared handle
 
 **Files:**
-- Create: `fsnitchd/src/inode_watch.rs` (handle portion)
-- Modify: `fsnitchd/src/main.rs` (module decl)
+- Create: `np-guardd/src/inode_watch.rs` (handle portion)
+- Modify: `np-guardd/src/main.rs` (module decl)
 
 - [ ] **Step 1: Write the failing test**
 
-Create `fsnitchd/src/inode_watch.rs` with the handle and a test:
+Create `np-guardd/src/inode_watch.rs` with the handle and a test:
 
 ```rust
 //! Live inode index: a scan-seeded `InodeIndex` kept fresh by an inotify
 //! watcher thread, shared with the enforcement loop. Enforcement reads; the
 //! watcher writes. Reload re-seeds it (rescan + re-watch).
 
-use fsnitch_core::inode_index::InodeIndex;
+use np_guard_core::inode_index::InodeIndex;
 use std::sync::{Arc, RwLock};
 
 #[derive(Clone)]
@@ -1026,17 +1026,17 @@ mod tests {
 
 Add `mod inode_watch;` to `main.rs`.
 
-- [ ] **Step 2–4:** Run `cargo test -p fsnitchd inode_watch::` → PASS.
+- [ ] **Step 2–4:** Run `cargo test -p np-guardd inode_watch::` → PASS.
 
-- [ ] **Step 5: Commit** — `git add fsnitchd/src/inode_watch.rs fsnitchd/src/main.rs` — message: "fsnitchd: LiveInodeIndex shared handle".
+- [ ] **Step 5: Commit** — `git add np-guardd/src/inode_watch.rs np-guardd/src/main.rs` — message: "np-guardd: LiveInodeIndex shared handle".
 
 ## Task 11: inotify watcher thread
 
 **Files:**
-- Modify: `fsnitchd/src/inode_watch.rs`
-- Modify: `fsnitchd/Cargo.toml` (ensure `nix` has the `inotify` feature)
+- Modify: `np-guardd/src/inode_watch.rs`
+- Modify: `np-guardd/Cargo.toml` (ensure `nix` has the `inotify` feature)
 
-- [ ] **Step 1:** Add the `inotify` feature to the `nix` dependency in `fsnitchd/Cargo.toml`:
+- [ ] **Step 1:** Add the `inotify` feature to the `nix` dependency in `np-guardd/Cargo.toml`:
   `nix = { version = "0.30", features = ["fanotify", "socket", "user", "fs", "inotify"] }`
 
 - [ ] **Step 2: Write the integration test** (inotify needs no privilege):
@@ -1050,7 +1050,7 @@ Add `mod inode_watch;` to `main.rs`.
         let root = dir.path().join("v");
         std::fs::create_dir_all(&root).unwrap();
         let live = LiveInodeIndex::new(
-            fsnitch_core::inode_index::scan_roots(&[root.clone()], usize::MAX),
+            np_guard_core::inode_index::scan_roots(&[root.clone()], usize::MAX),
         );
         let handle = Watcher::spawn(vec![root.clone()], live.clone(), usize::MAX).unwrap();
 
@@ -1141,20 +1141,20 @@ impl Watcher {
 
 > Note: `AddWatchFlags::IN_ONLYDIR` is added when calling `add_watch` on a directory. The exact `nix` inotify event field names (`event.wd`, `event.mask`, `event.name`) are as in `nix::sys::inotify::InotifyEvent`; confirm against the installed version while implementing.
 
-- [ ] **Step 4: Verify** — `cargo test -p fsnitchd inode_watch::` (both tests) → PASS.
+- [ ] **Step 4: Verify** — `cargo test -p np-guardd inode_watch::` (both tests) → PASS.
 
-- [ ] **Step 5: Commit** — message: "fsnitchd: inotify watcher keeps inode index fresh".
+- [ ] **Step 5: Commit** — message: "np-guardd: inotify watcher keeps inode index fresh".
 
 ## Task 12: Move the index to the live handle + reseed on reload
 
 **Files:**
-- Modify: `fsnitchd/src/state.rs`, `fsnitchd/src/main.rs`, `fsnitchd/src/control.rs`
+- Modify: `np-guardd/src/state.rs`, `np-guardd/src/main.rs`, `np-guardd/src/control.rs`
 
 - [ ] **Step 1:** Remove `inode_index` from `Snapshot`; instead `State` owns a `LiveInodeIndex` plus (for reseed) the current roots. `build_snapshot` still scans and seeds it. Add `State::reseed_inode_index(&self)` that rescans the current snapshot's roots and calls `live.replace(...)`, and restarts the watcher against the new roots.
 - [ ] **Step 2:** `main.rs`: construct the `LiveInodeIndex` from the initial scan, spawn the `Watcher`, and in the loop read via `snapshot`-independent handle: `let decision = index_handle.with(|idx| engine::decide_event(.., idx, ..));` (wrap the whole match, or clone out the needed data). Keep `decide_event`'s `&InodeIndex` param.
 - [ ] **Step 3:** `control.rs` reload path: after `state.reload()`, call `state.reseed_inode_index()`. `Status` reads `degraded_roots` from the live handle.
 - [ ] **Step 4:** Verify: `cargo test --workspace && cargo build --workspace`; manual e2e with sudo: create a file under a protected root, `mv` it out, read it → gated.
-- [ ] **Step 5: Commit** — message: "fsnitchd: live inode index with reload reseed".
+- [ ] **Step 5: Commit** — message: "np-guardd: live inode index with reload reseed".
 
 ## Task 13: Docs (Phase 2)
 

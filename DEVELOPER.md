@@ -1,4 +1,4 @@
-# Developing fsnitch
+# Developing Neophobe Guard
 
 For the design and how the pieces fit together, see
 [ARCHITECTURE.md](ARCHITECTURE.md). This is the practical build/test guide.
@@ -14,14 +14,14 @@ For the design and how the pieces fit together, see
 
 ```sh
 cargo build --workspace            # everything, debug
-cargo build --release -p fsnitchd  # just the daemon, release
+cargo build --release -p np-guardd  # just the daemon, release
 ```
 
 The daemon has one feature flag, `session-hardening` (off by default), which
 links `libsystemd` and enforces the active-graphical-session check for agents:
 
 ```sh
-cargo build -p fsnitchd --features session-hardening
+cargo build -p np-guardd --features session-hardening
 ```
 
 The default (lightweight) build has no `libsystemd` dependency at all, which
@@ -67,8 +67,8 @@ case. The graphical overlay itself can't be checked headlessly; run
 
 ### Checking the GUI by hand
 
-`fsnitch-gui`'s logic (health, merging, command lines) is unit-tested in
-`fsnitch-gui/src/model.rs`; the widgets are checked by hand. With
+`np-guard-gui`'s logic (health, merging, command lines) is unit-tested in
+`np-guard-gui/src/model.rs`; the widgets are checked by hand. With
 `./tools/dev-run.sh` running, start the GUI as printed there and walk through:
 
 - tray icon green; stop the agent → yellow with *Start agent*; stop the
@@ -85,12 +85,12 @@ case. The graphical overlay itself can't be checked headlessly; run
 ## Layout
 
 ```
-fsnitch-core/   # config, policy matching, protocol, verdict stores (pure)
-fsnitchd/       # root daemon: fanotify, engine, control socket, event log
-fsnitch-cli/    # the `fsnitch` command
-fsnitch-agent/  # graphical prompt agent
-fsnitch-gui/    # tray icon + management window (libadwaita)
-fsnitch-mock-agent/  # scripted agent for tests
+np-guard-core/   # config, policy matching, protocol, verdict stores (pure)
+np-guardd/       # root daemon: fanotify, engine, control socket, event log
+np-guard-cli/    # the `np-guard` command
+np-guard-agent/  # graphical prompt agent
+np-guard-gui/    # tray icon + management window (libadwaita)
+np-guard-mock-agent/  # scripted agent for tests
 packaging/      # systemd units, desktop file, icons, default config, AUR PKGBUILDs
 tools/          # dev-run.sh, install-local.sh
 tests/          # root e2e scripts

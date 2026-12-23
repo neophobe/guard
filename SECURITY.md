@@ -1,13 +1,13 @@
 # Security policy
 
-## What fsnitch is
+## What Neophobe Guard is
 
-fsnitch gates `open()` on paths you declare sensitive. A root daemon
-(`fsnitchd`) uses fanotify permission events to pause a file open while it
+Neophobe Guard gates `open()` on paths you declare sensitive. A root daemon
+(`np-guardd`) uses fanotify permission events to pause a file open while it
 decides: allowlisted programs pass, and everything else is denied silently
 (`block`), prompts you (`ask`), or is allowed-but-logged (`watch`).
 
-The honest one-line pitch: **fsnitch stops the common infostealer pattern — an
+The honest one-line pitch: **Neophobe Guard stops the common infostealer pattern — an
 unprivileged program reading your vaults, cookies, wallets, or keys and
 exfiltrating them. It is policy enforcement, not a sandbox, and not malware
 detection.** Read the threat model below before you rely on it.
@@ -37,16 +37,16 @@ detection.** Read the threat model below before you rely on it.
 
 ### Out of scope (non-goals)
 
-These are deliberate limitations, not bugs. fsnitch does **not** protect
+These are deliberate limitations, not bugs. Neophobe Guard does **not** protect
 against:
 
 - **Root-level malware.** Root can stop the daemon, edit the config, read raw
-  disk, or load a kernel module. A root attacker is game over; fsnitch defends
+  disk, or load a kernel module. A root attacker is game over; Neophobe Guard defends
   the unprivileged boundary only.
 - **Confused-deputy abuse.** An allowlisted program that can be driven to read
   arbitrary files on an attacker's behalf (for example a browser started with a
   remote-debugging port, or any allowlisted interpreter or shell) defeats the
-  allowlist, because the *program* is what fsnitch trusts. Allowlist narrow,
+  allowlist, because the *program* is what Neophobe Guard trusts. Allowlist narrow,
   purpose-built binaries — not `python`, `bash`, `node`, or a browser — and
   prefer `sha256` pins. Heuristics for this class are on the roadmap.
 - **Code injection into an allowlisted program.** `LD_PRELOAD`, `ptrace`, or
@@ -54,7 +54,7 @@ against:
   the file through a trusted identity. Set `kernel.yama.ptrace_scope = 1` to
   raise the bar.
 - **Delete and cross-filesystem move.** fanotify cannot block these as
-  permission events, so fsnitch gates opens (read/write), not unlink/rename.
+  permission events, so Neophobe Guard gates opens (read/write), not unlink/rename.
   A *same-filesystem* rename out of a protected path **is** covered: the open
   verdict falls back to the file's inode identity `(dev, ino)`, so moving a
   secret elsewhere on the same filesystem and reading it there is still gated
@@ -66,17 +66,17 @@ against:
   watcher indexing it (fanotify has no `CREATE_PERM`); the brief window after a
   reload or `protect` before the watcher re-seeds the new roots; and any root
   that exceeded `max_tracked_inodes` (it falls back to path-only — see
-  `fsnitch status`).
+  `np-guard status`).
 - **Multi-user / multi-seat desktops.** The design assumes a single interactive
   user; prompts route to the one registered agent per uid, or — for a uid
   without an agent, such as root — to the agent of the protected path's owner.
   Verdicts given on another user's behalf apply to that user only.
-- **Signature or behavioural malware scanning.** fsnitch is policy, not
+- **Signature or behavioural malware scanning.** Neophobe Guard is policy, not
   detection — it never inspects file *contents* or program *behaviour*.
 
 ## Control plane and agent trust
 
-The control socket (`/run/fsnitch/fsnitchd.sock`) is world-connectable
+The control socket (`/run/np-guard/np-guardd.sock`) is world-connectable
 (mode 0666). Roles are assigned from the kernel-supplied peer credentials
 (`SO_PEERCRED`), which cannot be forged by the connecting process:
 
@@ -97,14 +97,14 @@ startup. Honest limit: a human still answers the dialog either way — session
 binding narrows *who may register* as the agent to the live graphical seat, it
 does not prove the agent process itself is not malicious.
 
-**Read-only status socket.** A second socket, `/run/fsnitch/status.sock`
+**Read-only status socket.** A second socket, `/run/np-guard/status.sock`
 (also 0666), serves the tray/GUI as a normal user. It answers only `status`,
 `list`, `verdicts` and `events`; every other request is refused, so it cannot
 change policy. Per-user data is filtered by peer uid: a non-root peer sees only
 its own event-log records and pauses. Honest limit: the list of protected
 paths, their allow/deny programs and the remembered verdicts are visible to any
-local user — fsnitch treats *which* paths are guarded as non-secret. Changes
-from the GUI go through `pkexec fsnitch …`, i.e. through polkit
+local user — Neophobe Guard treats *which* paths are guarded as non-secret. Changes
+from the GUI go through `pkexec np-guard …`, i.e. through polkit
 authentication and the root control plane.
 
 ## Reporting a vulnerability
@@ -116,7 +116,7 @@ Please report security issues **privately** — do not open a public issue.
 - Once the project is hosted publicly, GitHub **private security advisories**
   are also welcome.
 
-Because fsnitch runs a root daemon that gates file access, take particular care
+Because Neophobe Guard runs a root daemon that gates file access, take particular care
 with any report that could let an unprivileged process bypass enforcement,
 escalate through the control socket, or crash/hang the daemon (which fails
 open for events already in flight). Expect an acknowledgement and a discussion

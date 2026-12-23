@@ -17,17 +17,17 @@ cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
 if command -v cargo >/dev/null 2>&1; then
     cargo build --workspace
-elif [[ -x ./target/debug/fsnitchd ]]; then
-    echo "note: cargo not found on PATH under sudo; using existing ./target/debug/fsnitchd build"
+elif [[ -x ./target/debug/np-guardd ]]; then
+    echo "note: cargo not found on PATH under sudo; using existing ./target/debug/np-guardd build"
 else
-    echo "FAIL: cargo not found and no existing build at ./target/debug/fsnitchd."
+    echo "FAIL: cargo not found and no existing build at ./target/debug/np-guardd."
     echo "Run 'cargo build --workspace' as your normal user first, then re-run this script with sudo."
     exit 1
 fi
 
 WORK=$(mktemp -d)
-# Own socket path — never touch /run/fsnitch of an installed daemon.
-SOCK="$WORK/fsnitchd.sock"
+# Own socket path — never touch /run/np-guard of an installed daemon.
+SOCK="$WORK/np-guardd.sock"
 trap 'kill "$DAEMON_PID" 2>/dev/null || true; rm -rf "$WORK"' EXIT
 
 mkdir -p "$WORK/protected" "$WORK/etc"
@@ -35,7 +35,7 @@ echo "top secret" > "$WORK/protected/secret.txt"
 echo "public"     > "$WORK/unrelated.txt"
 
 # Allowlist the shell so it may *create* files inside the block-mode vault
-# (fsnitch gates create/write opens too — an unlisted program cannot even make
+# (Neophobe Guard gates create/write opens too — an unlisted program cannot even make
 # a file here). This stands in for a legitimate writer like keepassxc; the
 # unlisted reader (`cat`) below is still denied.
 BASH_BIN=$(readlink -f "$(command -v bash)")
@@ -50,7 +50,7 @@ mode = "block"
 allow = [{ program = "$BASH_BIN" }]
 EOF
 
-./target/debug/fsnitchd --config "$WORK/etc" --socket "$SOCK" &
+./target/debug/np-guardd --config "$WORK/etc" --socket "$SOCK" &
 DAEMON_PID=$!
 sleep 1
 kill -0 "$DAEMON_PID" || { echo "FAIL: daemon died on startup"; exit 1; }

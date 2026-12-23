@@ -17,15 +17,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build release binaries
         run: |
-          cargo build --release -p fsnitchd --features session-hardening
-          cargo build --release -p fsnitch-cli -p fsnitch-agent -p fsnitch-gui
+          cargo build --release -p np-guardd --features session-hardening
+          cargo build --release -p np-guard-cli -p np-guard-agent -p np-guard-gui
       - name: Assemble binary package
         run: |
           ver="${GITHUB_REF_NAME#v}"
-          pkg="fsnitch-${ver}-x86_64-linux"
+          pkg="np-guard-${ver}-x86_64-linux"
           mkdir -p "$pkg"
-          cp target/release/fsnitchd target/release/fsnitch target/release/fsnitch-agent target/release/fsnitch-gui "$pkg/"
-          cp packaging/fsnitchd.service packaging/fsnitch-agent.service packaging/fsnitch-gui.service packaging/fsnitch-gui.desktop packaging/config.toml "$pkg/"
+          cp target/release/np-guardd target/release/np-guard target/release/np-guard-agent target/release/np-guard-gui "$pkg/"
+          cp packaging/np-guardd.service packaging/np-guard-agent.service packaging/np-guard-gui.service packaging/np-guard-gui.desktop packaging/config.toml "$pkg/"
           cp -r packaging/icons "$pkg/"
           cp packaging/install-package.sh "$pkg/install.sh"
           cp README.md INSTALLATION.md USAGE.md CONFIGURATION.md SECURITY.md LICENSE "$pkg/"

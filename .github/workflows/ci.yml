@@ -20,4 +20,4 @@ jobs:
       - name: Test
         run: cargo test --workspace
       - name: Build hardened daemon
-        run: cargo build -p fsnitchd --features session-hardening
+        run: cargo build -p np-guardd --features session-hardening
