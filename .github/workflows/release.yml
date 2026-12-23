@@ -14,7 +14,7 @@ jobs:
     steps:
       - name: Install toolchain and libraries
         run: pacman -Syu --noconfirm git base-devel rust systemd gtk4 gtk4-layer-shell libadwaita
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build release binaries
         run: |
           cargo build --release -p np-guardd --features session-hardening
@@ -31,7 +31,7 @@ jobs:
           cp README.md INSTALLATION.md USAGE.md CONFIGURATION.md SECURITY.md LICENSE "$pkg/"
           tar -caf "${pkg}.tar.zst" "$pkg"
       - name: Publish release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: '*.tar.zst'
           generate_release_notes: true
